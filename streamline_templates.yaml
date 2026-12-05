@@ -1,2 +1,4 @@
 homelab_node: !include templates/homelab_node.yaml
 homelab_service: !include templates/homelab_service.yaml
+room_climate: !include templates/room_climate.yaml
+room_sensors: !include templates/room_sensors.yaml

@@ -1,0 +1,33 @@
+# Template: room_climate
+# Read-only thermostat status row: current temperature, target temperature, and
+# HVAC mode. Tapping opens Home Assistant more-info; the card exposes no
+# setpoint controls and leaves the native card surface untouched.
+# Variables:
+#   climate_entity (required) - the climate.* entity shown by the row.
+#   accent (optional)         - color for the icon; defaults to the theme primary.
+default:
+  - accent: primary
+card:
+  type: custom:mushroom-template-card
+  entity: "[[climate_entity]]"
+  grid_options:
+    rows: auto
+  icon: mdi:thermostat
+  # Current Mushroom reads `color`; `icon_color` is the v4 alias it migrates.
+  color: "[[accent]]"
+  icon_color: "[[accent]]"
+  primary: >-
+    {%- set current = state_attr(entity, 'current_temperature') -%}
+    {{ ('%g' % current) ~ '°' if current is not none else '—' }}
+  secondary: >-
+    {%- set target = state_attr(entity, 'temperature') -%}
+    {%- set low = state_attr(entity, 'target_temp_low') -%}
+    {%- set high = state_attr(entity, 'target_temp_high') -%}
+    {{- states(entity) | replace('_', ' ') -}}
+    {%- if target is not none %} · Target {{ '%g' % target }}°
+    {%- elif low is not none and high is not none %} · Target {{ '%g' % low }}–{{ '%g' % high }}°
+    {%- elif low is not none %} · Target {{ '%g' % low }}°
+    {%- elif high is not none %} · Target {{ '%g' % high }}°
+    {%- endif %}
+  tap_action:
+    action: more-info
