@@ -4,3 +4,5 @@ room_hero: !include templates/room_hero.yaml
 room_header: !include templates/room_header.yaml
 room_lights: !include templates/room_lights.yaml
 room_switches: !include templates/room_switches.yaml
+room_climate: !include templates/room_climate.yaml
+room_sensors: !include templates/room_sensors.yaml

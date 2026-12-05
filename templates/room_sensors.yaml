@@ -1,0 +1,31 @@
+# Template: room_sensors
+# One compact row per temperature, humidity, or air-quality sensor assigned to
+# the area. The module renders nothing when the area has no matching sensor.
+# Variables:
+#   area (required)   - Home Assistant area name (as shown under Settings >
+#                       Areas) or its area_id; auto-entities matches either.
+#   accent (optional) - color for the sensor icons; defaults to the theme primary.
+default:
+  - accent: primary
+card:
+  type: custom:auto-entities
+  grid_options:
+    rows: auto
+  show_empty: false
+  card:
+    type: vertical-stack
+  card_param: cards
+  filter:
+    include:
+      - area: "[[area]]"
+        domain: sensor
+        # SensorDeviceClass values for temperature, humidity, and air quality
+        # (AQI, particulates, CO/CO2, nitrogen oxides, ozone, sulphur, VOC, radon).
+        attributes:
+          device_class: "/^(temperature|humidity|aqi|carbon_monoxide|carbon_dioxide|nitrogen_dioxide|nitrogen_monoxide|nitrous_oxide|ozone|pm1|pm4|pm10|pm25|radon|sulphur_dioxide|volatile_organic_compounds|volatile_organic_compounds_parts)$/"
+        options:
+          type: custom:mushroom-entity-card
+          layout: horizontal
+          icon_color: "[[accent]]"
+  sort:
+    method: name
