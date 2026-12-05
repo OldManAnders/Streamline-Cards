@@ -1,2 +1,3 @@
 homelab_node: !include templates/homelab_node.yaml
 homelab_service: !include templates/homelab_service.yaml
+house_bar: !include templates/house_bar.yaml

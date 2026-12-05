@@ -1,0 +1,173 @@
+# Template: house_bar
+# One compact whole-home bar with four optional items: time, weather,
+# presence/security and a house summary (lights on plus average temperature).
+# Variables: time_entity, weather_entity, presence_entity, alarm_entity,
+# lights_on_entity, average_temperature_entity, each defaulting to an empty
+# string. Time and weather take one input each; presence/security combines
+# presence_entity with alarm_entity, and the summary combines lights_on_entity
+# with average_temperature_entity. An item hides only when all of its variables
+# are empty, unknown or unavailable: every state_not lists "" next to those two.
+default:
+  - time_entity: ""
+  - weather_entity: ""
+  - presence_entity: ""
+  - alarm_entity: ""
+  - lights_on_entity: ""
+  - average_temperature_entity: ""
+card:
+  type: custom:mushroom-chips-card
+  alignment: justify
+  chips:
+    # Time
+    - type: conditional
+      conditions:
+        - condition: state
+          entity: "[[time_entity]]"
+          state_not:
+            - ""
+            - unknown
+            - unavailable
+      chip:
+        type: template
+        entity: "[[time_entity]]"
+        icon: mdi:clock-outline
+        content: "{{ states('[[time_entity]]') }}"
+        tap_action:
+          action: none
+        hold_action:
+          action: none
+    # Weather
+    - type: conditional
+      conditions:
+        - condition: state
+          entity: "[[weather_entity]]"
+          state_not:
+            - ""
+            - unknown
+            - unavailable
+      chip:
+        type: weather
+        entity: "[[weather_entity]]"
+        show_conditions: true
+        show_temperature: true
+        tap_action:
+          action: none
+        hold_action:
+          action: none
+    # Presence / security: alert, then armed, then presence, then disarmed
+    - type: conditional
+      conditions:
+        - condition: or
+          conditions:
+            - condition: state
+              entity: "[[presence_entity]]"
+              state_not:
+                - ""
+                - unknown
+                - unavailable
+            - condition: state
+              entity: "[[alarm_entity]]"
+              state_not:
+                - ""
+                - unknown
+                - unavailable
+      chip:
+        type: template
+        icon: >-
+          {%- set alarm = states('[[alarm_entity]]') -%}
+          {%- set presence = states('[[presence_entity]]') -%}
+          {%- if alarm in ['triggered', 'pending', 'arming'] -%}
+            mdi:shield-alert
+          {%- elif alarm.startswith('armed_') -%}
+            mdi:shield-lock
+          {%- elif presence in ['home', 'on'] -%}
+            mdi:account
+          {%- elif presence in ['not_home', 'off'] -%}
+            mdi:account-off-outline
+          {%- elif presence not in ['unknown', 'unavailable', 'none', ''] -%}
+            mdi:account
+          {%- elif alarm == 'disarmed' -%}
+            mdi:shield-off-outline
+          {%- else -%}
+            mdi:home-account
+          {%- endif -%}
+        content: >-
+          {%- set alarm = states('[[alarm_entity]]') -%}
+          {%- set presence = states('[[presence_entity]]') -%}
+          {%- if alarm in ['triggered', 'pending', 'arming'] -%}
+            Alarm
+          {%- elif alarm.startswith('armed_') -%}
+            Armed
+          {%- elif presence in ['home', 'on'] -%}
+            Home
+          {%- elif presence in ['not_home', 'off'] -%}
+            Away
+          {%- elif presence not in ['unknown', 'unavailable', 'none', ''] -%}
+            {{ presence }}
+          {%- elif alarm == 'disarmed' -%}
+            Disarmed
+          {%- endif -%}
+        icon_color: >-
+          {%- set alarm = states('[[alarm_entity]]') -%}
+          {%- set presence = states('[[presence_entity]]') -%}
+          {%- if alarm in ['triggered', 'pending', 'arming'] -%}
+            red
+          {%- elif alarm.startswith('armed_') -%}
+            amber
+          {%- elif presence in ['home', 'on'] -%}
+            green
+          {%- elif presence in ['not_home', 'off'] -%}
+            disabled
+          {%- elif presence not in ['unknown', 'unavailable', 'none', ''] -%}
+            blue
+          {%- elif alarm == 'disarmed' -%}
+            disabled
+          {%- else -%}
+            disabled
+          {%- endif -%}
+        tap_action:
+          action: none
+        hold_action:
+          action: none
+    # House summary: optional lights-on count and average temperature
+    - type: conditional
+      conditions:
+        - condition: or
+          conditions:
+            - condition: state
+              entity: "[[lights_on_entity]]"
+              state_not:
+                - ""
+                - unknown
+                - unavailable
+            - condition: state
+              entity: "[[average_temperature_entity]]"
+              state_not:
+                - ""
+                - unknown
+                - unavailable
+      chip:
+        type: template
+        icon: mdi:home-analytics
+        content: >-
+          {%- set lights = states('[[lights_on_entity]]') -%}
+          {%- set temperature = states('[[average_temperature_entity]]') -%}
+          {%- set lights_text = '' -%}
+          {%- set temperature_text = '' -%}
+          {%- if lights not in ['unknown', 'unavailable', 'none', ''] -%}
+            {%- if lights | is_number -%}
+              {%- set count = lights | int -%}
+              {%- set lights_text = count ~ (' light' if count == 1 else ' lights') -%}
+            {%- else -%}
+              {%- set lights_text = lights -%}
+            {%- endif -%}
+          {%- endif -%}
+          {%- if temperature not in ['unknown', 'unavailable', 'none', ''] -%}
+            {%- set unit = state_attr('[[average_temperature_entity]]', 'unit_of_measurement') -%}
+            {%- set temperature_text = (temperature ~ ' ' ~ (unit or '')) | trim -%}
+          {%- endif -%}
+          {{ [lights_text, temperature_text] | select | join(' · ') }}
+        tap_action:
+          action: none
+        hold_action:
+          action: none
