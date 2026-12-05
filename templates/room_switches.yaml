@@ -1,0 +1,21 @@
+# Template: room_switches
+# One toggle row per switch, fan, or input_boolean assigned to the area.
+# auto-entities hides the card entirely when the area has none.
+card:
+  type: custom:auto-entities
+  show_empty: false
+  card:
+    type: vertical-stack
+  card_param: cards
+  filter:
+    include:
+      - area: "[[area]]"
+        or:
+          - domain: switch
+          - domain: fan
+          - domain: input_boolean
+        options:
+          type: custom:mushroom-entity-card
+          icon_color: "[[accent]]"
+          tap_action:
+            action: toggle
