@@ -1,0 +1,160 @@
+# Template: room_header
+# Compact room strip: repeats the hero's icon, name, primary metric, and chip
+# contract in a tight block for a room subview.
+default:
+  - name: Room
+  - icon: mdi:home-outline
+  - accent: "#F59E0B"
+  - metric_entity: ""
+  - metric_unit: ""
+  - light_group_entity: ""
+  - climate_entity: ""
+  - opening_entity: ""
+  - motion_entity: ""
+  - occupancy_entity: ""
+  - lock_entity: ""
+card:
+  type: vertical-stack
+  grid_options:
+    rows: auto
+  cards:
+    - type: custom:mushroom-template-card
+      icon: "[[icon]]"
+      icon_color: "[[accent]]"
+      primary: "[[name]]"
+      secondary: >-
+        {%- if '[[metric_entity]]' -%}
+        {%- set unit = '[[metric_unit]]' or state_attr('[[metric_entity]]', 'unit_of_measurement') or '' -%}
+        {{ states('[[metric_entity]]') }}{% if unit %} {{ unit }}{% endif %}
+        {%- endif -%}
+      card_mod:
+        style: |
+          ha-card {
+            padding-top: 8px;
+            padding-bottom: 8px;
+            --ha-tile-info-primary-font-size: 17px;
+            --ha-tile-info-primary-font-weight: 600;
+            --ha-tile-info-secondary-font-size: 14px;
+            --ha-tile-info-secondary-font-weight: 700;
+            --ha-tile-info-secondary-color: [[accent]];
+          }
+          ha-tile-icon {
+            --tile-icon-size: 34px;
+            --mdc-icon-size: 22px;
+          }
+          .icon {
+            --mdc-icon-size: 22px;
+          }
+          mushroom-shape-icon {
+            --icon-size: 34px;
+            --icon-symbol-size: 22px;
+          }
+          mushroom-state-info {
+            --card-primary-font-size: 17px;
+            --card-primary-font-weight: 600;
+            --card-secondary-font-size: 14px;
+            --card-secondary-font-weight: 700;
+            --card-secondary-color: [[accent]];
+          }
+          ha-tile-info span[slot="secondary"],
+          .secondary {
+            font-size: 14px !important;
+            font-weight: 700 !important;
+            color: [[accent]] !important;
+          }
+    - type: custom:mushroom-chips-card
+      alignment: start
+      # Chip order is part of the shared contract: lights, climate, openings,
+      # presence. The card_mod rule hides lights at zero, climate when unset,
+      # openings at zero, and presence when neither occupancy nor lock applies.
+      chips:
+        - type: template
+          icon: mdi:lightbulb-group
+          icon_color: "[[accent]]"
+          content: >-
+            {%- if '[[light_group_entity]]' -%}
+            {%- set members = state_attr('[[light_group_entity]]', 'entity_id') or ['[[light_group_entity]]'] -%}
+            {{ expand(members) | selectattr('state', 'eq', 'on') | list | count }}
+            {%- endif -%}
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          double_tap_action:
+            action: none
+        - type: template
+          icon: mdi:thermostat
+          icon_color: "[[accent]]"
+          content: >-
+            {%- if '[[climate_entity]]' -%}
+            {{ state_attr('[[climate_entity]]', 'hvac_action') or states('[[climate_entity]]') }}
+            {%- endif -%}
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          double_tap_action:
+            action: none
+        - type: template
+          icon: mdi:door-open
+          icon_color: "[[accent]]"
+          content: >-
+            {%- set ns = namespace(count=0) -%}
+            {%- for e in ['[[opening_entity]]', '[[motion_entity]]'] if e -%}
+            {%- set members = state_attr(e, 'entity_id') or [e] -%}
+            {%- set ns.count = ns.count + (expand(members) | selectattr('state', 'eq', 'on') | list | count) -%}
+            {%- endfor -%}
+            {{ ns.count }}
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          double_tap_action:
+            action: none
+        - type: template
+          icon: >-
+            {%- if '[[occupancy_entity]]' and is_state('[[occupancy_entity]]', 'on') -%}
+            mdi:account
+            {%- elif '[[lock_entity]]' and is_state('[[lock_entity]]', 'unlocked') -%}
+            mdi:lock-open
+            {%- else -%}
+            mdi:account-outline
+            {%- endif -%}
+          icon_color: "[[accent]]"
+          content: >-
+            {%- if '[[occupancy_entity]]' and is_state('[[occupancy_entity]]', 'on') -%}
+            Occupied
+            {%- elif '[[lock_entity]]' and is_state('[[lock_entity]]', 'unlocked') -%}
+            Unlocked
+            {%- endif -%}
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          double_tap_action:
+            action: none
+      card_mod:
+        style: |
+          ha-card {
+            --chip-height: 28px;
+            --chip-icon-size: 15px;
+            --chip-font-size: 12px;
+          }
+          ha-card .chip-container {
+            flex-wrap: wrap !important;
+          }
+          {% set ns = namespace(lights=0, openings=0) %}
+          {% set lights = '[[light_group_entity]]' %}
+          {% if lights %}
+            {% set members = state_attr(lights, 'entity_id') or [lights] %}
+            {% set ns.lights = expand(members) | selectattr('state', 'eq', 'on') | list | count %}
+          {% endif %}
+          {% for e in ['[[opening_entity]]', '[[motion_entity]]'] if e %}
+            {% set members = state_attr(e, 'entity_id') or [e] %}
+            {% set ns.openings = ns.openings + (expand(members) | selectattr('state', 'eq', 'on') | list | count) %}
+          {% endfor %}
+          {% set present = ('[[occupancy_entity]]' and is_state('[[occupancy_entity]]', 'on')) or ('[[lock_entity]]' and is_state('[[lock_entity]]', 'unlocked')) %}
+          mushroom-template-chip:nth-child(1) { display: {{ 'inline-flex' if ns.lights > 0 else 'none' }}; }
+          mushroom-template-chip:nth-child(2) { display: {{ 'inline-flex' if '[[climate_entity]]' else 'none' }}; }
+          mushroom-template-chip:nth-child(3) { display: {{ 'inline-flex' if ns.openings > 0 else 'none' }}; }
+          mushroom-template-chip:nth-child(4) { display: {{ 'inline-flex' if present else 'none' }}; }
