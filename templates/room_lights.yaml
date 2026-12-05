@@ -1,0 +1,23 @@
+# Template: room_lights
+# Master row for the room light group, then one toggle row per member light.
+# The group is the only member source, so no separate light list is configured.
+card:
+  type: custom:auto-entities
+  show_empty: false
+  card:
+    type: vertical-stack
+  card_param: cards
+  filter:
+    include:
+      # Master row: toggles the group on/off and controls its brightness.
+      - entity_id: "[[light_group_entity]]"
+        options:
+          type: custom:mushroom-light-card
+          icon_color: "[[accent]]"
+          show_brightness_control: true
+      # One toggle row per member light.
+      - group: "[[light_group_entity]]"
+        options:
+          type: custom:mushroom-light-card
+          icon_color: "[[accent]]"
+          show_brightness_control: false

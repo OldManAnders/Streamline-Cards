@@ -1,2 +1,4 @@
 homelab_node: !include templates/homelab_node.yaml
 homelab_service: !include templates/homelab_service.yaml
+room_lights: !include templates/room_lights.yaml
+room_switches: !include templates/room_switches.yaml
