@@ -1,0 +1,54 @@
+# Template: room_security
+# Status-only rows for door/window, motion, occupancy, and lock entities in an area.
+# Every row opens Home Assistant more-info; no row calls a lock service.
+# Variables:
+#   area   - Home Assistant area name or area_id to list (required)
+#   accent - icon colour for active rows, e.g. "#F59E0B" (required)
+card:
+  type: custom:auto-entities
+  card_param: cards
+  card:
+    type: vertical-stack
+  filter:
+    include:
+      - area: "[[area]]"
+        or:
+          - and:
+              - &security_sensor
+                domain: binary_sensor
+                attributes:
+                  device_class: "/^(door|window|motion|occupancy)$/"
+              - state: "on"
+          - domain: lock
+            state: "unlocked"
+        options:
+          type: custom:mushroom-entity-card
+          icon_color: "[[accent]]"
+          tap_action:
+            action: more-info
+      - area: "[[area]]"
+        or:
+          - and:
+              - *security_sensor
+              - not:
+                  state: "/^(on|off)$/"
+          - domain: lock
+            not:
+              state: "/^(locked|unlocked)$/"
+        options:
+          type: custom:mushroom-entity-card
+          icon_color: "orange"
+          tap_action:
+            action: more-info
+      - area: "[[area]]"
+        or:
+          - and:
+              - *security_sensor
+              - state: "off"
+          - domain: lock
+            state: "locked"
+        options:
+          type: custom:mushroom-entity-card
+          icon_color: "disabled"
+          tap_action:
+            action: more-info
