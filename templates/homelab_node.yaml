@@ -1,95 +1,228 @@
 # Template: homelab_node
+# Display-only node tile: accent-colored icon with name and status dot, optional
+# muted subtitle (typically the node IP), a row of circular CPU/RAM/disk usage
+# gauges, and an optional uptime footer line. The node does not open a URL.
+# Variables:
+#   name           (required) - node name shown in the header.
+#   icon           (required) - mdi icon shown in the header.
+#   status_entity  (required) - binary entity; on = online, off = offline,
+#                               anything else = unknown.
+#   cpu_entity     (required) - CPU usage sensor (percent).
+#   ram_entity     (required) - RAM usage sensor (percent).
+#   disk_entity    (required) - disk usage sensor (percent).
+#   accent         (optional) - icon color (hex or "primary"); defaults to the
+#                               theme primary color.
+#   subtitle       (optional) - small muted line under the name, e.g. the IP.
+#   uptime_entity  (optional) - sensor whose state is shown in the footer;
+#                               the footer is omitted when unset.
+# Thresholds: <= 70% success, <= 85% warning, > 85% error, using the theme's
+# --success-color / --warning-color / --error-color variables. When the node is
+# not online, or a metric is missing, the value shows a muted em dash and an
+# empty ring.
+default:
+  - accent: primary
+  - subtitle: ""
+  - uptime_entity: ""
 card:
-  type: custom:mod-card
+  type: custom:button-card
   grid_options:
     rows: auto
-  style: |
-    ha-card {
-      background: var(--ha-card-background);
-      border-radius: 8px;
-      box-shadow: var(--ha-card-box-shadow);
-    }
-  card:
-    type: vertical-stack
-    cards:
-      - type: heading
-        icon: "[[icon]]"
-        heading: "[[name]]"
-        tap_action:
-          action: url
-          url_path: "[[url]]"
-        card_mod:
-          style: |
-            :host {
-              opacity: {% if is_state('[[status_entity]]', 'on') %} 1 {% else %} 0.4 {% endif %};
-              transition: opacity 0.3s ease;
-            }
-            .title {
-              font-size: 24px !important;
-            }
-            ha-icon {
-              --mdc-icon-size: 28px;
-              color: {% if is_state('[[status_entity]]', 'on') %} #5CE65C {% else %} grey {% endif %} !important;
-            }
-        badges:
-          - type: custom:mushroom-template-badge
-            entity: "[[cpu_entity]]"
-            icon: mdi:chip
-            color: |-
-              {% if is_state('[[status_entity]]', 'off') %}
-                grey
-              {% else %}
-                {% set sns = states('[[cpu_entity]]') | float(0) %}
-                {% if sns <= 50 %} 
-                  #5CE65C
-                {% elif sns <= 70 %} 
-                  #FFEF00
-                {% elif sns <= 80 %} 
-                  orange
-                {% elif sns <= 100 %} 
-                  #FA5053
-                {% else %} 
-                  grey
-                {% endif %}
-              {% endif %}
-          - type: custom:mushroom-template-badge
-            entity: "[[ram_entity]]"
-            icon: mdi:memory
-            color: |-
-              {% if is_state('[[status_entity]]', 'off') %}
-                grey
-              {% else %}
-                {% set sns = states('[[ram_entity]]') | float(0) %}
-                {% if sns <= 50 %} 
-                  #5CE65C
-                {% elif sns <= 70 %} 
-                  #FFEF00
-                {% elif sns <= 80 %} 
-                  orange
-                {% elif sns <= 100 %} 
-                  #FA5053
-                {% else %} 
-                  grey
-                {% endif %}
-              {% endif %}
-          - type: custom:mushroom-template-badge
-            entity: "[[disk_entity]]"
-            icon: mdi:harddisk
-            color: |-
-              {% if is_state('[[status_entity]]', 'off') %}
-                grey
-              {% else %}
-                {% set sns = states('[[disk_entity]]') | float(0) %}
-                {% if sns <= 50 %} 
-                  #5CE65C
-                {% elif sns <= 70 %} 
-                  #FFEF00
-                {% elif sns <= 80 %} 
-                  orange
-                {% elif sns <= 100 %} 
-                  #FA5053
-                {% else %} 
-                  grey
-                {% endif %}
-              {% endif %}
+  entity: "[[status_entity]]"
+  triggers_update:
+    - "[[status_entity]]"
+    - "[[cpu_entity]]"
+    - "[[ram_entity]]"
+    - "[[disk_entity]]"
+    - "[[uptime_entity]]"
+  show_icon: false
+  show_name: false
+  show_state: false
+  show_label: false
+  tap_action:
+    action: none
+  hold_action:
+    action: none
+  double_tap_action:
+    action: none
+  # The button-card JS template is built here at runtime so its triple-bracket
+  # delimiters never appear literally in the template file, where Streamline's
+  # variable scanner would mistake them for variables.
+  custom_fields_javascript: |
+    const bodyFn = function () {
+      const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
 
+      const rawAccent = '[[accent]]'.trim() || 'primary';
+      const accent = rawAccent === 'primary' ? 'var(--primary-color)' : rawAccent;
+      const icon = '[[icon]]';
+      const name = '[[name]]';
+      const subtitle = '[[subtitle]]';
+      const uptimeEntity = '[[uptime_entity]]';
+
+      const st = states['[[status_entity]]'];
+      const rawState = st ? st.state : 'unknown';
+      const state = rawState === 'on' ? 'on' : rawState === 'off' ? 'off' : 'unknown';
+      const statusClass = state === 'on' ? 'ok' : state === 'off' ? 'err' : 'mut';
+      const statusLabel = state === 'on' ? 'Online' : state === 'off' ? 'Offline' : 'Unknown';
+
+      const ringCirc = 2 * Math.PI * 18;
+      const metric = (entityId, label) => {
+        const s = states[entityId];
+        const raw = s ? s.state : null;
+        const num = raw !== null && raw !== '' && !isNaN(Number(raw)) ? Number(raw) : null;
+        const active = state === 'on' && num !== null;
+        let cls = 'mut';
+        let text = '—';
+        let pct = 0;
+        if (active) {
+          text = Math.round(num) + '%';
+          pct = Math.max(0, Math.min(100, num));
+          cls = num > 85 ? 'err' : num > 70 ? 'warn' : 'ok';
+        }
+        const fill = pct > 0
+          ? `<circle class="hl-ring-fill" cx="22" cy="22" r="18" stroke-dasharray="${(pct * ringCirc / 100).toFixed(2)} ${ringCirc.toFixed(2)}"></circle>`
+          : '';
+        return `<div class="hl-gauge ${cls}">
+          <span class="hl-ring">
+            <svg viewBox="0 0 44 44" aria-hidden="true">
+              <circle class="hl-ring-track" cx="22" cy="22" r="18"></circle>
+              ${fill}
+            </svg>
+            <span class="hl-ring-val">${text}</span>
+          </span>
+          <span class="hl-lbl">${label}</span>
+        </div>`;
+      };
+
+      let uptimeHtml = '';
+      if (uptimeEntity) {
+        const u = states[uptimeEntity];
+        const valid = state === 'on' && u && u.state && ['unknown', 'unavailable'].indexOf(u.state) === -1;
+        const uptimeText = valid ? u.state : '—';
+        uptimeHtml = `<div class="hl-uptime">
+          <ha-icon icon="mdi:clock-outline"></ha-icon>
+          <span>up ${esc(uptimeText)}</span>
+        </div>`;
+      }
+
+      return `<div class="hl" style="--hl-accent:${esc(accent)}">
+        <div class="hl-head">
+          <div class="hl-tile ${state === 'on' ? '' : 'is-mute'}"><ha-icon icon="${esc(icon)}"></ha-icon></div>
+          <div class="hl-who">
+            <div class="hl-name-line">
+              <span class="hl-name">${esc(name)}</span>
+              <span class="hl-dot ${statusClass}" title="${statusLabel}"></span>
+            </div>
+            ${subtitle ? `<div class="hl-sub">${esc(subtitle)}</div>` : ''}
+          </div>
+        </div>
+        <div class="hl-metrics ${state === 'on' ? '' : 'is-dim'}">
+          <div class="hl-gauges cols-3">
+            ${metric('[[cpu_entity]]', 'CPU')}
+            ${metric('[[ram_entity]]', 'RAM')}
+            ${metric('[[disk_entity]]', 'DISK')}
+          </div>
+          ${uptimeHtml}
+        </div>
+      </div>`;
+    };
+    const src = bodyFn.toString();
+    return {
+      body: '[' + '[' + '[' + src.slice(src.indexOf('{') + 1, src.lastIndexOf('}')) + ']' + ']' + ']'
+    };
+  styles:
+    card:
+      - padding: 0
+      - height: 100%
+      - cursor: default
+    grid:
+      - grid-template-areas: '"body"'
+      - grid-template-columns: 1fr
+      - grid-template-rows: 1fr
+    custom_fields:
+      body:
+        - justify-self: stretch
+        - align-self: stretch
+        - display: block
+        - height: 100%
+  extra_styles: |
+    :host {
+      --hl-ok: var(--success-color, #0f9d58);
+      --hl-warn: var(--warning-color, #ffa600);
+      --hl-err: var(--error-color, #db4437);
+      --hl-mute: var(--secondary-text-color, #9aa0a6);
+    }
+    .hl {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 100%;
+      padding: 18px;
+      color: var(--primary-text-color);
+      font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
+    }
+    .hl-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .hl-tile {
+      width: 42px; height: 42px; flex: 0 0 auto;
+      display: grid; place-items: center;
+      color: var(--hl-accent);
+    }
+    .hl-tile ha-icon { --mdc-icon-size: 30px; }
+    .hl-tile.is-mute { color: var(--hl-mute); }
+    .hl-who { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .hl-name-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .hl-name {
+      font-size: 17px; font-weight: 600; letter-spacing: -0.1px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hl-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+    .hl-dot.ok { color: var(--hl-ok); }
+    .hl-dot.err { color: var(--hl-err); }
+    .hl-dot.mut { color: var(--hl-mute); }
+    .hl-sub {
+      font-size: 12.5px; color: var(--secondary-text-color);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hl-metrics {
+      margin-top: auto; padding-top: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .hl-metrics.is-dim { opacity: 0.45; }
+    .hl-gauges { display: grid; gap: 10px; }
+    .hl-gauges.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hl-gauges.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hl-gauge {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 5px; min-width: 0;
+    }
+    .hl-gauge.ok { color: var(--hl-ok); }
+    .hl-gauge.warn { color: var(--hl-warn); }
+    .hl-gauge.err { color: var(--hl-err); }
+    .hl-gauge.mut { color: var(--hl-mute); }
+    .hl-ring {
+      position: relative; width: 44px; height: 44px;
+      display: grid; place-items: center;
+    }
+    .hl-ring svg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      transform: rotate(-90deg);
+    }
+    .hl-ring circle { fill: none; stroke-width: 4.5; }
+    .hl-ring-track { stroke: var(--divider-color, rgba(127, 127, 127, 0.25)); }
+    .hl-ring-fill { stroke: currentColor; stroke-linecap: round; }
+    .hl-ring-val {
+      position: relative; font-size: 11.5px; font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .hl-lbl {
+      color: var(--secondary-text-color); font-size: 10.5px; font-weight: 600;
+      letter-spacing: 0.5px; text-transform: uppercase;
+    }
+    .hl-uptime {
+      display: flex; align-items: center; gap: 6px;
+      color: var(--secondary-text-color); font-size: 12px;
+    }
+    .hl-uptime ha-icon { --mdc-icon-size: 14px; width: 14px; height: 14px; }

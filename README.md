@@ -21,37 +21,58 @@ Each card is defined in its own YAML file under `templates/`. The main `streamli
 ## Cards
 | Card | Purpose |
 |---|---|
-| [`homelab_node`](#homelab_node) | Node tile with status-aware icon, plus CPU/RAM/disk usage badges |
-| [`homelab_service`](#homelab_service) | Service tile with an explicit Online/Offline status badge, plus CPU/RAM/disk usage badges |
+| [`homelab_node`](#homelab_node) | Display-only node tile with status dot, optional IP subtitle and uptime, and CPU/RAM/disk usage gauges |
+| [`homelab_service`](#homelab_service) | Single-line clickable service tile with an Online/Offline/Unknown pill and compact CPU/RAM/disk gauges |
+| [`homelab_cluster`](#homelab_cluster) | Single-line clickable cluster banner with online node/VM/LXC count pills |
+
+The homelab cards are built with `custom:button-card` and `card-mod`. Card height follows the dashboard grid: add `grid_options: {rows: N}` to a `custom:streamline-card` entry for square-ish tiles in a 2×2 layout.
 
 ### homelab_node
-<img src="assets/homelab_node.png" alt="homelab_node screenshot" width="400">
 
-A dashboard tile for a homelab node (e.g. a server or VM). Shows a clickable heading with icon and name that opens a URL. When `status_entity` is `on`, the icon turns green and the card renders at full opacity; when `off`, the icon turns grey and the card dims to 0.4 opacity. CPU, RAM, and disk badges show usage color-coded by threshold (green ≤ 50%, yellow ≤ 70%, orange ≤ 80%, red > 80%).
+A display-only tile for a homelab node (e.g. a Proxmox host or VM); tapping it does nothing. The header shows an accent-colored icon, the node name with a status dot (green = `on`, red = `off`, grey = unknown), and an optional muted subtitle such as the node IP. Below is a row of circular CPU, RAM, and disk gauges; each shows a 0–100% ring and percentage. Gauges use the theme's semantic colors: ≤ 70% `--success-color`, ≤ 85% `--warning-color`, > 85% `--error-color`. When the node is not online or a metric is unavailable, the value shows a muted "—" and an empty ring. An optional uptime entity adds a muted footer line (`up <state>`).
 
 **Editable variables:**
 | Variable | Description |
 |---|---|
-| `icon` | Heading icon (mdi icon). |
-| `name` | Heading text shown on the card. |
-| `url` | URL opened when the card is tapped. |
-| `status_entity` | Binary entity that controls opacity and icon color (e.g. a ping sensor). |
-| `cpu_entity` | Sensor entity for the CPU usage badge. |
-| `ram_entity` | Sensor entity for the RAM usage badge. |
-| `disk_entity` | Sensor entity for the disk usage badge. |
+| `icon` | Icon shown in the header (mdi icon). |
+| `name` | Node name shown in the header. |
+| `status_entity` | Binary entity driving the status dot and metric state (e.g. a ping sensor). |
+| `cpu_entity` | Sensor entity for the CPU usage gauge (percent). |
+| `ram_entity` | Sensor entity for the RAM usage gauge (percent). |
+| `disk_entity` | Sensor entity for the disk usage gauge (percent). |
+| `accent` | Optional icon color (hex or `primary`); defaults to the theme primary color. |
+| `subtitle` | Optional muted line under the name, typically the node IP address. |
+| `uptime_entity` | Optional sensor whose state fills the footer line; the footer hides when omitted. |
+
+The old `url` variable was removed: nodes no longer link anywhere. Delete `url` from existing `homelab_node` dashboard entries.
 
 ### homelab_service
-<img src="assets/homelab_service.png" alt="homelab_service screenshot" width="400">
 
-A dashboard tile for a homelab service (e.g. a web app or container). Shows a clickable heading with icon and name that opens a URL, plus an explicit Online/Offline status badge driven by `status_entity`. CPU, RAM, and disk badges show usage color-coded by the same thresholds as `homelab_node`. When the service is offline, the card dims to 0.3 opacity.
+A single-line, clickable tile for a homelab service (e.g. a web app or container); tapping anywhere on the card opens `url`. One row shows the accent-colored icon, service name, an explicit status pill (green = `on`, red = `off`, grey = unknown), and compact circular CPU, RAM, and disk gauges using the same thresholds as `homelab_node`. When the service is not online or a metric is unavailable, the gauge value shows a muted "—" and an empty ring.
 
 **Editable variables:**
 | Variable | Description |
 |---|---|
-| `icon` | Heading icon (mdi icon). |
-| `name` | Heading text shown on the card. |
+| `icon` | Icon shown in the header (mdi icon). |
+| `name` | Service name shown in the header. |
 | `url` | URL opened when the card is tapped. |
-| `status_entity` | Binary entity that drives the Online/Offline badge and card opacity. |
-| `cpu_entity` | Sensor entity for the CPU usage badge. |
-| `ram_entity` | Sensor entity for the RAM usage badge. |
-| `disk_entity` | Sensor entity for the disk usage badge. |
+| `status_entity` | Binary entity that drives the Online/Offline/Unknown pill and metric state. |
+| `cpu_entity` | Sensor entity for the CPU usage gauge (percent). |
+| `ram_entity` | Sensor entity for the RAM usage gauge (percent). |
+| `disk_entity` | Sensor entity for the disk usage gauge (percent). |
+| `accent` | Optional icon color (hex or `primary`); defaults to the theme primary color. |
+
+### homelab_cluster
+
+A single-line, banner-like cluster overview tile built to sit alongside `homelab_node` and `homelab_service`; tapping anywhere opens the Proxmox UI. One row shows the accent-colored icon, cluster name, chevron, and right-aligned online count pills for nodes, VMs, and LXCs; each pill is hidden when its count entity is omitted. Resource usage is shown on the individual node cards.
+
+**Editable variables:**
+| Variable | Description |
+|---|---|
+| `icon` | Icon shown in the header (mdi icon). Defaults to `mdi:server-network`. |
+| `name` | Cluster name shown in the header. |
+| `url` | URL opened when the card is tapped (e.g. the Proxmox UI). |
+| `nodes_online_entity` | Optional sensor counting online nodes; its pill hides when omitted. |
+| `vms_online_entity` | Optional sensor counting online VMs; its pill hides when omitted. |
+| `lxcs_online_entity` | Optional sensor counting online LXCs; its pill hides when omitted. |
+| `accent` | Optional icon color (hex or `primary`); defaults to the theme primary color. |

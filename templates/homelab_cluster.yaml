@@ -1,0 +1,146 @@
+# Template: homelab_cluster
+# Cluster tile: whole card opens url. Single row with the accent-colored icon,
+# cluster name, a chevron, and right-aligned online count pills for nodes, VMs,
+# and LXCs. A count pill hides when its entity is omitted. Resource usage lives
+# on the individual node cards.
+# Variables:
+#   name                 (required) - cluster name shown in the header.
+#   icon                 (optional) - mdi icon shown in the header;
+#                                     defaults to mdi:server-network.
+#   url                  (required) - URL opened when the card is tapped.
+#   nodes_online_entity  (optional) - online node count sensor.
+#   vms_online_entity    (optional) - online VM count sensor.
+#   lxcs_online_entity   (optional) - online LXC count sensor.
+#   accent               (optional) - icon color (hex or "primary");
+#                                     defaults to the theme primary color.
+default:
+  - icon: mdi:server-network
+  - accent: primary
+  - nodes_online_entity: ""
+  - vms_online_entity: ""
+  - lxcs_online_entity: ""
+card:
+  type: custom:button-card
+  grid_options:
+    rows: auto
+  triggers_update:
+    - "[[nodes_online_entity]]"
+    - "[[vms_online_entity]]"
+    - "[[lxcs_online_entity]]"
+  show_icon: false
+  show_name: false
+  show_state: false
+  show_label: false
+  tap_action:
+    action: url
+    url_path: "[[url]]"
+  hold_action:
+    action: none
+  double_tap_action:
+    action: none
+  # The button-card JS template is built here at runtime so its triple-bracket
+  # delimiters never appear literally in the template file, where Streamline's
+  # variable scanner would mistake them for variables.
+  custom_fields_javascript: |
+    const bodyFn = function () {
+      const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+
+      const rawAccent = '[[accent]]'.trim() || 'primary';
+      const accent = rawAccent === 'primary' ? 'var(--primary-color)' : rawAccent;
+      const icon = '[[icon]]';
+      const name = '[[name]]';
+
+      const count = (entityId, label, countIcon) => {
+        if (!entityId) return '';
+        const s = states[entityId];
+        const raw = s ? s.state : null;
+        const valid = raw !== null && raw !== '' && !isNaN(Number(raw));
+        const num = valid ? Number(raw) : null;
+        const cls = num !== null && num > 0 ? 'ok' : 'mut';
+        const text = num !== null ? Math.round(num) : '—';
+        return `<span class="hl-count ${cls}">
+          <ha-icon icon="${countIcon}"></ha-icon>${label} ${text}
+        </span>`;
+      };
+
+      const counts = [
+        count('[[nodes_online_entity]]', 'Nodes', 'mdi:server-network'),
+        count('[[vms_online_entity]]', 'VMs', 'mdi:monitor'),
+        count('[[lxcs_online_entity]]', 'LXCs', 'mdi:cube-outline')
+      ].join('');
+      const countsHtml = counts ? `<div class="hl-counts">${counts}</div>` : '';
+
+      return `<div class="hl" style="--hl-accent:${esc(accent)}">
+        <div class="hl-head">
+          <div class="hl-tile"><ha-icon icon="${esc(icon)}"></ha-icon></div>
+          <span class="hl-name">${esc(name)}</span>
+          <ha-icon class="hl-chev" icon="mdi:chevron-right"></ha-icon>
+          ${countsHtml}
+        </div>
+      </div>`;
+    };
+    const src = bodyFn.toString();
+    return {
+      body: '[' + '[' + '[' + src.slice(src.indexOf('{') + 1, src.lastIndexOf('}')) + ']' + ']' + ']'
+    };
+  styles:
+    card:
+      - padding: 0
+      - height: 100%
+      - cursor: pointer
+    grid:
+      - grid-template-areas: '"body"'
+      - grid-template-columns: 1fr
+      - grid-template-rows: 1fr
+    custom_fields:
+      body:
+        - justify-self: stretch
+        - align-self: stretch
+        - display: block
+        - height: 100%
+  extra_styles: |
+    :host {
+      --hl-ok: var(--success-color, #0f9d58);
+      --hl-mute: var(--secondary-text-color, #9aa0a6);
+    }
+    .hl {
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      height: 100%;
+      min-height: 100%;
+      padding: 10px 14px;
+      color: var(--primary-text-color);
+      font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
+    }
+    .hl-head {
+      display: flex; align-items: center; gap: 6px;
+      flex: 1 1 auto; min-width: 0;
+    }
+    .hl-tile {
+      width: 42px; height: 42px; flex: 0 0 auto;
+      display: grid; place-items: center;
+      color: var(--hl-accent);
+    }
+    .hl-tile ha-icon { --mdc-icon-size: 30px; }
+    .hl-name {
+      font-size: 17px; font-weight: 600; letter-spacing: -0.1px;
+      min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hl-chev { --mdc-icon-size: 18px; width: 18px; height: 18px; color: var(--secondary-text-color); flex: 0 0 auto; }
+    .hl-counts {
+      margin-left: auto; padding-left: 8px;
+      display: flex; align-items: center; gap: 6px;
+      flex: 0 0 auto; min-width: 0;
+    }
+    .hl-count {
+      display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap;
+      font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px;
+      background: color-mix(in srgb, currentColor 13%, transparent);
+    }
+    .hl-count.ok { color: var(--hl-ok); }
+    .hl-count.mut { color: var(--hl-mute); }
+    .hl-count ha-icon { --mdc-icon-size: 14px; width: 14px; height: 14px; }

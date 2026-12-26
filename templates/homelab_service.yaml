@@ -1,117 +1,195 @@
 # Template: homelab_service
+# Service tile: whole card opens url. Single row with the accent-colored icon,
+# name, an explicit Online/Offline/Unknown status pill, and compact circular
+# CPU/RAM/disk usage gauges.
+# Variables:
+#   name           (required) - service name shown in the header.
+#   icon           (required) - mdi icon shown in the header.
+#   url            (required) - URL opened when the card is tapped.
+#   status_entity  (required) - binary entity; on = online, off = offline,
+#                               anything else = unknown.
+#   cpu_entity     (required) - CPU usage sensor (percent).
+#   ram_entity     (required) - RAM usage sensor (percent).
+#   disk_entity    (required) - disk usage sensor (percent).
+#   accent         (optional) - icon color (hex or "primary"); defaults to the
+#                               theme primary color.
+# Thresholds: <= 70% success, <= 85% warning, > 85% error, using the theme's
+# --success-color / --warning-color / --error-color variables. When the service
+# is not online, or a metric is missing, the value shows a muted em dash and an
+# empty ring.
+default:
+  - accent: primary
 card:
-  type: custom:mod-card
+  type: custom:button-card
   grid_options:
     rows: auto
-  style: |
-    ha-card {
-      background: var(--ha-card-background);
-      border-radius: 6px;
-      box-shadow: var(--ha-card-box-shadow);
+  entity: "[[status_entity]]"
+  triggers_update:
+    - "[[status_entity]]"
+    - "[[cpu_entity]]"
+    - "[[ram_entity]]"
+    - "[[disk_entity]]"
+  show_icon: false
+  show_name: false
+  show_state: false
+  show_label: false
+  tap_action:
+    action: url
+    url_path: "[[url]]"
+  hold_action:
+    action: none
+  double_tap_action:
+    action: none
+  # The button-card JS template is built here at runtime so its triple-bracket
+  # delimiters never appear literally in the template file, where Streamline's
+  # variable scanner would mistake them for variables.
+  custom_fields_javascript: |
+    const bodyFn = function () {
+      const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+
+      const rawAccent = '[[accent]]'.trim() || 'primary';
+      const accent = rawAccent === 'primary' ? 'var(--primary-color)' : rawAccent;
+      const icon = '[[icon]]';
+      const name = '[[name]]';
+
+      const st = states['[[status_entity]]'];
+      const rawState = st ? st.state : 'unknown';
+      const state = rawState === 'on' ? 'on' : rawState === 'off' ? 'off' : 'unknown';
+      const pillClass = state === 'on' ? 'ok' : state === 'off' ? 'err' : 'mut';
+      const pillLabel = state === 'on' ? 'Online' : state === 'off' ? 'Offline' : 'Unknown';
+
+      const ringCirc = 2 * Math.PI * 12;
+      const metric = (entityId, label) => {
+        const s = states[entityId];
+        const raw = s ? s.state : null;
+        const num = raw !== null && raw !== '' && !isNaN(Number(raw)) ? Number(raw) : null;
+        const active = state === 'on' && num !== null;
+        let cls = 'mut';
+        let text = '—';
+        let pct = 0;
+        if (active) {
+          text = Math.round(num) + '%';
+          pct = Math.max(0, Math.min(100, num));
+          cls = num > 85 ? 'err' : num > 70 ? 'warn' : 'ok';
+        }
+        const fill = pct > 0
+          ? `<circle class="hl-mini-fill" cx="15" cy="15" r="12" stroke-dasharray="${(pct * ringCirc / 100).toFixed(2)} ${ringCirc.toFixed(2)}"></circle>`
+          : '';
+        return `<span class="hl-mini ${cls}" title="${label} ${text}">
+          <span class="hl-mini-ring">
+            <svg viewBox="0 0 30 30" aria-hidden="true">
+              <circle class="hl-mini-track" cx="15" cy="15" r="12"></circle>
+              ${fill}
+            </svg>
+            <span class="hl-mini-val">${text}</span>
+          </span>
+          <span class="hl-lbl">${label}</span>
+        </span>`;
+      };
+
+      return `<div class="hl" style="--hl-accent:${esc(accent)}">
+        <div class="hl-head">
+          <div class="hl-tile ${state === 'on' ? '' : 'is-mute'}"><ha-icon icon="${esc(icon)}"></ha-icon></div>
+          <span class="hl-name">${esc(name)}</span>
+          <span class="hl-pill ${pillClass}"><span class="hl-pdot"></span>${pillLabel}</span>
+          <div class="hl-mini-gauges ${state === 'on' ? '' : 'is-dim'}">
+            ${metric('[[cpu_entity]]', 'CPU')}
+            ${metric('[[ram_entity]]', 'RAM')}
+            ${metric('[[disk_entity]]', 'DISK')}
+          </div>
+        </div>
+      </div>`;
+    };
+    const src = bodyFn.toString();
+    return {
+      body: '[' + '[' + '[' + src.slice(src.indexOf('{') + 1, src.lastIndexOf('}')) + ']' + ']' + ']'
+    };
+  styles:
+    card:
+      - padding: 0
+      - height: 100%
+      - cursor: pointer
+    grid:
+      - grid-template-areas: '"body"'
+      - grid-template-columns: 1fr
+      - grid-template-rows: 1fr
+    custom_fields:
+      body:
+        - justify-self: stretch
+        - align-self: stretch
+        - display: block
+        - height: 100%
+  extra_styles: |
+    :host {
+      --hl-ok: var(--success-color, #0f9d58);
+      --hl-warn: var(--warning-color, #ffa600);
+      --hl-err: var(--error-color, #db4437);
+      --hl-mute: var(--secondary-text-color, #9aa0a6);
     }
-  card:
-    type: vertical-stack
-    cards:
-      - type: heading
-        icon: "[[icon]]"
-        heading: "[[name]]"
-        tap_action:
-          action: url
-          url_path: "[[url]]"
-        badges:
-          - type: custom:mushroom-template-badge
-            entity: "[[status_entity]]" 
-            icon: |-
-              {% if is_state( '[[status_entity]]', 'on') %}
-                mdi:checkbox-blank-circle
-              {% elif is_state( '[[status_entity]]', 'off') %}
-                mdi:checkbox-blank
-              {% else %}
-                mdi:alert
-              {% endif %}
-            content: |-
-              {% if is_state( '[[status_entity]]', 'on') %}
-                Online
-              {% else %}
-                Offline
-              {% endif %}
-            color: |-
-              {% if is_state( '[[status_entity]]', 'on') %}
-                #5CE65C
-              {% else %}
-                #FA5053
-              {% endif %}
-          - type: custom:mushroom-template-badge
-            entity: "[[cpu_entity]]"
-            icon: mdi:chip
-            color: |-
-              {% if is_state('[[status_entity]]', 'off') %}
-                grey
-              {% else %}
-                {% set sns = states('[[cpu_entity]]') | float(0) %}
-                {% if sns <= 50 %} 
-                  #5CE65C
-                {% elif sns <= 70 %} 
-                  #FFEF00
-                {% elif sns <= 80 %} 
-                  orange
-                {% elif sns <= 100 %} 
-                  #FA5053
-                {% else %} 
-                  grey
-                {% endif %}
-              {% endif %}
-          - type: custom:mushroom-template-badge
-            entity: "[[ram_entity]]"
-            icon: mdi:memory
-            color: |-
-              {% if is_state('[[status_entity]]', 'off') %}
-                grey
-              {% else %}
-                {% set sns = states('[[ram_entity]]') | float(0) %}
-                {% if sns <= 50 %} 
-                  #5CE65C
-                {% elif sns <= 70 %} 
-                  #FFEF00
-                {% elif sns <= 80 %} 
-                  orange
-                {% elif sns <= 100 %} 
-                  #FA5053
-                {% else %} 
-                  grey
-                {% endif %}
-              {% endif %}
-          - type: custom:mushroom-template-badge
-            entity: "[[disk_entity]]"
-            icon: mdi:harddisk
-            color: |-
-              {% if is_state('[[status_entity]]', 'off') %}
-                grey
-              {% else %}
-                {% set sns = states('[[disk_entity]]') | float(0) %}
-                {% if sns <= 50 %} 
-                  #5CE65C
-                {% elif sns <= 70 %} 
-                  #FFEF00
-                {% elif sns <= 80 %} 
-                  orange
-                {% elif sns <= 100 %} 
-                  #FA5053
-                {% else %} 
-                  grey
-                {% endif %}
-              {% endif %}
-        card_mod:
-          style:
-            mushroom-template-badge:
-              $: |
-                .badge {
-                  background: transparent !important;
-                  border: none !important;
-                  box-shadow: none !important;
-                }
-            .: |
-              :host {
-                opacity: {% if is_state('[[status_entity]]', 'on') %} 1 {% else %} 0.3 {% endif %};
-                transition: opacity 0.3s ease;
-              }
+    .hl {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 100%;
+      padding: 10px 14px;
+      color: var(--primary-text-color);
+      font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
+    }
+    .hl-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .hl-tile {
+      width: 42px; height: 42px; flex: 0 0 auto;
+      display: grid; place-items: center;
+      color: var(--hl-accent);
+    }
+    .hl-tile ha-icon { --mdc-icon-size: 30px; }
+    .hl-tile.is-mute { color: var(--hl-mute); }
+    .hl-name {
+      font-size: 17px; font-weight: 600; letter-spacing: -0.1px;
+      min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hl-pill {
+      flex: 0 0 auto; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px;
+      background: color-mix(in srgb, currentColor 13%, transparent);
+    }
+    .hl-pill.ok { color: var(--hl-ok); }
+    .hl-pill.err { color: var(--hl-err); }
+    .hl-pill.mut { color: var(--hl-mute); }
+    .hl-pdot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .hl-mini-gauges {
+      margin-left: auto; flex: 0 0 auto;
+      display: flex; align-items: center; gap: 4px;
+      padding-left: 2px;
+    }
+    .hl-mini-gauges.is-dim { opacity: 0.45; }
+    .hl-mini {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 2px; min-width: 0;
+    }
+    .hl-mini.ok { color: var(--hl-ok); }
+    .hl-mini.warn { color: var(--hl-warn); }
+    .hl-mini.err { color: var(--hl-err); }
+    .hl-mini.mut { color: var(--hl-mute); }
+    .hl-mini-ring {
+      position: relative; width: 30px; height: 30px;
+      display: grid; place-items: center;
+    }
+    .hl-mini-ring svg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      transform: rotate(-90deg);
+    }
+    .hl-mini-ring circle { fill: none; stroke-width: 3; }
+    .hl-mini-track { stroke: var(--divider-color, rgba(127, 127, 127, 0.25)); }
+    .hl-mini-fill { stroke: currentColor; stroke-linecap: round; }
+    .hl-mini-val {
+      position: relative; font-size: 8px; font-weight: 600;
+      font-variant-numeric: tabular-nums; letter-spacing: -0.2px;
+    }
+    .hl-lbl {
+      color: var(--secondary-text-color); font-size: 8.5px; font-weight: 600;
+      letter-spacing: 0.4px; line-height: 1; text-transform: uppercase;
+    }
