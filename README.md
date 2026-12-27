@@ -23,7 +23,7 @@ Each card is defined in its own YAML file under `templates/`. The main `streamli
 |---|---|
 | [`homelab_node`](#homelab_node) | Display-only node tile with status chip, optional IP subtitle and uptime, and CPU/RAM/disk usage gauges |
 | [`homelab_service`](#homelab_service) | Single-line clickable service tile with an Online/Offline/Unknown pill and compact CPU/RAM/disk gauges |
-| [`homelab_cluster`](#homelab_cluster) | Single-line clickable cluster banner with online node/VM/LXC count pills |
+| [`homelab_cluster`](#homelab_cluster) | Single-line clickable cluster banner with online node/VM/LXC count pills and an optional power consumption pill |
 | [`homelab_services`](#homelab_services) | Single-line display-only services header with online/offline count pills |
 
 The homelab cards are built with `custom:button-card` and `card-mod`. Card height follows the dashboard grid: add `grid_options: {rows: N}` to a `custom:streamline-card` entry for square-ish tiles in a 2×2 layout.
@@ -65,7 +65,7 @@ A single-line, clickable tile for a homelab service (e.g. a web app or container
 
 ### homelab_cluster
 
-A single-line, banner-like cluster overview tile built to sit alongside `homelab_node` and `homelab_service`; tapping anywhere opens the Proxmox UI. One row shows the accent-colored icon, cluster name, chevron, and right-aligned online count pills for nodes, VMs, and LXCs; each pill is hidden when its count entity is omitted. Resource usage is shown on the individual node cards.
+A single-line, banner-like cluster overview tile built to sit alongside `homelab_node` and `homelab_service`; tapping anywhere opens the Proxmox UI. One row shows the accent-colored icon, cluster name, chevron, and right-aligned pills for online nodes, VMs, and LXCs plus power consumption; each pill is hidden when its entity is omitted, so the Nodes pill can be replaced by setting `power_entity` and omitting `nodes_online_entity`. The power pill shows the sensor value (trimmed to 2 decimals) with its `unit_of_measurement`, e.g. `Power 342.6 W`, in the accent color. Resource usage is shown on the individual node cards.
 
 **Editable variables:**
 | Variable | Description |
@@ -76,6 +76,7 @@ A single-line, banner-like cluster overview tile built to sit alongside `homelab
 | `nodes_online_entity` | Optional sensor counting online nodes; its pill hides when omitted. |
 | `vms_online_entity` | Optional sensor counting online VMs; its pill hides when omitted. |
 | `lxcs_online_entity` | Optional sensor counting online LXCs; its pill hides when omitted. |
+| `power_entity` | Optional power consumption sensor; pill hides when omitted. Value shown to 2 decimals with its unit (e.g. `342.6 W`). |
 | `accent` | Optional icon color (hex or `primary`); defaults to the theme primary color. |
 
 ### homelab_services
@@ -90,3 +91,17 @@ A single-line, display-only section header built to sit above a stack of `homela
 | `online_entity` | Sensor counting online services (e.g. a template sensor over the services' status entities). |
 | `total_entity` | Optional sensor counting all services; the Offline pill derives from it and hides when omitted. |
 | `accent` | Optional icon color (hex or `primary`); defaults to the theme primary color. |
+
+### climate_tile
+
+A small square tile for one climate entity (e.g. a thermostat or thermostatic radiator valve for a room), built to sit in a 2-column grid (`grid_options: {rows: N}` on the `custom:streamline-card` entry sizes it square-ish). The centre shows a big accent-colored zone icon (e.g. `mdi:sofa` for a living room), muted when the zone is off, idle, or unavailable. The top-right badge shows the HVAC state — the entity's `hvac_action` when available (Heating, Cooling, Drying, Fan, Idle), otherwise its mode — colour-coded by kind; a missing/unavailable entity shows a muted "Unavailable" badge. The top-left badge shows the battery only when low: a percentage with a level icon for a numeric sensor (warning at or below `battery_low`, error at or below 10%), or "Battery low" for a binary sensor that is on. Under the icon are the zone name and the current/target temperatures (`21.5° → 22°`, or an em dash when unavailable). Tapping opens Home Assistant more-info; the tile exposes no setpoint controls.
+
+**Editable variables:**
+| Variable | Description |
+|---|---|
+| `climate_entity` | The `climate.*` entity shown by the tile. |
+| `icon` | Big zone icon shown in the centre (mdi icon). |
+| `name` | Optional zone label under the icon; defaults to the entity's friendly name. |
+| `battery_entity` | Optional sensor reporting battery percent, or a binary sensor that is on when low; the badge hides when unset or not low. |
+| `battery_low` | Optional percent at or below which a numeric battery sensor counts as low. Defaults to `20`. |
+| `accent` | Optional icon color (hex or `primary`) while the zone is actively heating, cooling, drying, or fanning; defaults to the theme primary color. |
