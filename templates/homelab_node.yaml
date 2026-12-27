@@ -1,5 +1,5 @@
 # Template: homelab_node
-# Display-only node tile: accent-colored icon with name and status dot, optional
+# Display-only node tile: accent-colored icon with name and status chip, optional
 # muted subtitle (typically the node IP), a row of circular CPU/RAM/disk usage
 # gauges, and an optional uptime footer line. The node does not open a URL.
 # Variables:
@@ -112,7 +112,7 @@ card:
           <div class="hl-who">
             <div class="hl-name-line">
               <span class="hl-name">${esc(name)}</span>
-              <span class="hl-dot ${statusClass}" title="${statusLabel}"></span>
+              <span class="hl-pill ${statusClass}"><span class="hl-pdot"></span>${statusLabel}</span>
             </div>
             ${subtitle ? `<div class="hl-sub">${esc(subtitle)}</div>` : ''}
           </div>
@@ -177,12 +177,19 @@ card:
       font-size: 17px; font-weight: 600; letter-spacing: -0.1px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .hl-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
-    .hl-dot.ok { color: var(--hl-ok); }
-    .hl-dot.err { color: var(--hl-err); }
-    .hl-dot.mut { color: var(--hl-mute); }
+    .hl-pill {
+      flex: 0 0 auto; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px;
+      background: color-mix(in srgb, currentColor 13%, transparent);
+    }
+    .hl-pill.ok { color: var(--hl-ok); }
+    .hl-pill.err { color: var(--hl-err); }
+    .hl-pill.mut { color: var(--hl-mute); }
+    .hl-pdot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     .hl-sub {
       font-size: 12.5px; color: var(--secondary-text-color);
+      text-align: left;
       font-variant-numeric: tabular-nums;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }

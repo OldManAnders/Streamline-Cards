@@ -21,7 +21,7 @@ Each card is defined in its own YAML file under `templates/`. The main `streamli
 ## Cards
 | Card | Purpose |
 |---|---|
-| [`homelab_node`](#homelab_node) | Display-only node tile with status dot, optional IP subtitle and uptime, and CPU/RAM/disk usage gauges |
+| [`homelab_node`](#homelab_node) | Display-only node tile with status chip, optional IP subtitle and uptime, and CPU/RAM/disk usage gauges |
 | [`homelab_service`](#homelab_service) | Single-line clickable service tile with an Online/Offline/Unknown pill and compact CPU/RAM/disk gauges |
 | [`homelab_cluster`](#homelab_cluster) | Single-line clickable cluster banner with online node/VM/LXC count pills |
 
@@ -29,14 +29,14 @@ The homelab cards are built with `custom:button-card` and `card-mod`. Card heigh
 
 ### homelab_node
 
-A display-only tile for a homelab node (e.g. a Proxmox host or VM); tapping it does nothing. The header shows an accent-colored icon, the node name with a status dot (green = `on`, red = `off`, grey = unknown), and an optional muted subtitle such as the node IP. Below is a row of circular CPU, RAM, and disk gauges; each shows a 0–100% ring and percentage. Gauges use the theme's semantic colors: ≤ 70% `--success-color`, ≤ 85% `--warning-color`, > 85% `--error-color`. When the node is not online or a metric is unavailable, the value shows a muted "—" and an empty ring. An optional uptime entity adds a muted footer line (`up <state>`).
+A display-only tile for a homelab node (e.g. a Proxmox host or VM); tapping it does nothing. The header shows an accent-colored icon, the node name with a status chip (Online/Offline/Unknown; green = `on`, red = `off`, grey = unknown), and an optional muted subtitle such as the node IP. Below is a row of circular CPU, RAM, and disk gauges; each shows a 0–100% ring and percentage. Gauges use the theme's semantic colors: ≤ 70% `--success-color`, ≤ 85% `--warning-color`, > 85% `--error-color`. When the node is not online or a metric is unavailable, the value shows a muted "—" and an empty ring. An optional uptime entity adds a muted footer line (`up <state>`).
 
 **Editable variables:**
 | Variable | Description |
 |---|---|
 | `icon` | Icon shown in the header (mdi icon). |
 | `name` | Node name shown in the header. |
-| `status_entity` | Binary entity driving the status dot and metric state (e.g. a ping sensor). |
+| `status_entity` | Binary entity driving the status chip and metric state (e.g. a ping sensor). |
 | `cpu_entity` | Sensor entity for the CPU usage gauge (percent). |
 | `ram_entity` | Sensor entity for the RAM usage gauge (percent). |
 | `disk_entity` | Sensor entity for the disk usage gauge (percent). |
