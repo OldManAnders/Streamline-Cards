@@ -134,7 +134,7 @@ card:
       flex-direction: column;
       height: 100%;
       min-height: 100%;
-      padding: 10px 14px;
+      padding: 8px 10px;
       color: var(--primary-text-color);
       font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
     }
