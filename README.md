@@ -24,6 +24,7 @@ Each card is defined in its own YAML file under `templates/`. The main `streamli
 | [`homelab_node`](#homelab_node) | Display-only node tile with status chip, optional IP subtitle and uptime, and CPU/RAM/disk usage gauges |
 | [`homelab_service`](#homelab_service) | Single-line clickable service tile with an Online/Offline/Unknown pill and compact CPU/RAM/disk gauges |
 | [`homelab_cluster`](#homelab_cluster) | Single-line clickable cluster banner with online node/VM/LXC count pills |
+| [`homelab_services`](#homelab_services) | Single-line display-only services header with online/offline count pills |
 
 The homelab cards are built with `custom:button-card` and `card-mod`. Card height follows the dashboard grid: add `grid_options: {rows: N}` to a `custom:streamline-card` entry for square-ish tiles in a 2×2 layout.
 
@@ -75,4 +76,17 @@ A single-line, banner-like cluster overview tile built to sit alongside `homelab
 | `nodes_online_entity` | Optional sensor counting online nodes; its pill hides when omitted. |
 | `vms_online_entity` | Optional sensor counting online VMs; its pill hides when omitted. |
 | `lxcs_online_entity` | Optional sensor counting online LXCs; its pill hides when omitted. |
+| `accent` | Optional icon color (hex or `primary`); defaults to the theme primary color. |
+
+### homelab_services
+
+A single-line, display-only section header built to sit above a stack of `homelab_service` tiles; tapping it does nothing. One row shows the accent-colored icon, the header name, and right-aligned count pills summarising all services: an Online pill (green when the count is above zero, muted otherwise) and an Offline pill derived as `total_entity` minus `online_entity`, shown in red only when services are down. When the online sensor is unavailable the pill shows a muted "—"; the Offline pill hides when `total_entity` is omitted or the difference cannot be derived.
+
+**Editable variables:**
+| Variable | Description |
+|---|---|
+| `name` | Header name shown in the header. Defaults to `Services`. |
+| `icon` | Icon shown in the header (mdi icon). Defaults to `mdi:server`. |
+| `online_entity` | Sensor counting online services (e.g. a template sensor over the services' status entities). |
+| `total_entity` | Optional sensor counting all services; the Offline pill derives from it and hides when omitted. |
 | `accent` | Optional icon color (hex or `primary`); defaults to the theme primary color. |

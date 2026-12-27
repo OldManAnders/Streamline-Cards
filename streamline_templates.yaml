@@ -1,6 +1,7 @@
 homelab_node: !include templates/homelab_node.yaml
 homelab_service: !include templates/homelab_service.yaml
 homelab_cluster: !include templates/homelab_cluster.yaml
+homelab_services: !include templates/homelab_services.yaml
 room_hero: !include templates/room_hero.yaml
 room_header: !include templates/room_header.yaml
 room_lights: !include templates/room_lights.yaml
