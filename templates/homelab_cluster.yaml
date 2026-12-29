@@ -1,12 +1,14 @@
 # Template: homelab_cluster
-# Cluster tile: whole card opens url. Single row with the accent-colored icon,
-# cluster name, a chevron, and right-aligned pills for online nodes, VMs, LXCs,
-# and power consumption. A pill hides when its entity is omitted, so the Nodes
-# pill can be replaced by setting power_entity and omitting
-# nodes_online_entity. Resource usage lives on the individual node cards.
+# Cluster tile: whole card opens url. Header with a small accent-colored icon,
+# the cluster name immediately followed by a chevron, and pills for online
+# nodes, VMs, LXCs, and power consumption. The pills wrap below the name when
+# the card is too narrow, then wrap among themselves if still too wide. A pill
+# hides when its entity is omitted, so the Nodes pill can be replaced by
+# setting power_entity and omitting nodes_online_entity. Resource usage lives
+# on the individual node cards.
 # Variables:
 #   name                 (required) - cluster name shown in the header.
-#   icon                 (optional) - mdi icon shown in the header;
+#   icon                 (optional) - small icon shown next to the name;
 #                                     defaults to mdi:server-network.
 #   url                  (required) - URL opened when the card is tapped.
 #   nodes_online_entity  (optional) - online node count sensor.
@@ -15,8 +17,9 @@
 #   power_entity         (optional) - power consumption sensor; value and its
 #                                     unit_of_measurement are shown as-is
 #                                     (trimmed to 2 decimals), e.g. "342.6 W".
-#   accent               (optional) - icon color (hex or "primary");
-#                                     defaults to the theme primary color.
+#   accent               (optional) - icon and power pill color (hex or
+#                                     "primary"); defaults to the theme
+#                                     primary color.
 default:
   - icon: mdi:server-network
   - accent: primary
@@ -98,9 +101,11 @@ card:
 
       return `<div class="hl" style="--hl-accent:${esc(accent)}">
         <div class="hl-head">
-          <div class="hl-tile"><ha-icon icon="${esc(icon)}"></ha-icon></div>
-          <span class="hl-name">${esc(name)}</span>
-          <ha-icon class="hl-chev" icon="mdi:chevron-right"></ha-icon>
+          <div class="hl-title">
+            <ha-icon class="hl-icon" icon="${esc(icon)}"></ha-icon>
+            <span class="hl-name">${esc(name)}</span>
+            <ha-icon class="hl-chev" icon="mdi:chevron-right"></ha-icon>
+          </div>
           ${countsHtml}
         </div>
       </div>`;
@@ -140,24 +145,29 @@ card:
       font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
     }
     .hl-head {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 6px 8px;
+      flex: 1 1 auto; min-width: 0;
+    }
+    .hl-title {
       display: flex; align-items: center; gap: 6px;
       flex: 1 1 auto; min-width: 0;
     }
-    .hl-tile {
-      width: 42px; height: 42px; flex: 0 0 auto;
-      display: grid; place-items: center;
-      color: var(--hl-accent);
+    .hl-icon {
+      --mdc-icon-size: 18px; width: 18px; height: 18px;
+      display: inline-flex; align-items: center; justify-content: center;
+      align-self: center; line-height: 0;
+      color: var(--hl-accent); flex: 0 0 auto;
     }
-    .hl-tile ha-icon { --mdc-icon-size: 30px; }
     .hl-name {
-      font-size: 17px; font-weight: 600; letter-spacing: -0.1px;
-      min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      flex: 0 1 auto; min-width: 0;
+      font-size: 17px; line-height: 1.2; font-weight: 600; letter-spacing: -0.1px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .hl-chev { --mdc-icon-size: 18px; width: 18px; height: 18px; color: var(--secondary-text-color); flex: 0 0 auto; }
     .hl-counts {
-      margin-left: auto; padding-left: 8px;
-      display: flex; align-items: center; gap: 6px;
-      flex: 0 0 auto; min-width: 0;
+      display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+      flex: 0 1 auto; min-width: 0;
     }
     .hl-count {
       display: inline-flex; align-items: center; gap: 5px;
