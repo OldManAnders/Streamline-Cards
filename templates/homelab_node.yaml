@@ -1,17 +1,14 @@
 # Template: homelab_node
-# Display-only node tile: accent-colored icon with name and status chip, optional
-# muted subtitle (typically the node IP), a row of circular CPU/RAM/disk usage
-# gauges, and an optional uptime footer line. The node does not open a URL.
+# Display-only node tile: name and status chip, optional muted subtitle
+# (typically the node IP), a row of circular CPU/RAM/disk usage gauges, and an
+# optional uptime footer line. The node does not open a URL.
 # Variables:
 #   name           (required) - node name shown in the header.
-#   icon           (required) - mdi icon shown in the header.
 #   status_entity  (required) - binary entity; on = online, off = offline,
 #                               anything else = unknown.
 #   cpu_entity     (required) - CPU usage sensor (percent).
 #   ram_entity     (required) - RAM usage sensor (percent).
 #   disk_entity    (required) - disk usage sensor (percent).
-#   accent         (optional) - icon color (hex or "primary"); defaults to the
-#                               theme primary color.
 #   subtitle       (optional) - small muted line under the name, e.g. the IP.
 #   uptime_entity  (optional) - sensor whose state is shown in the footer;
 #                               the footer is omitted when unset.
@@ -20,7 +17,6 @@
 # not online, or a metric is missing, the value shows a muted em dash and an
 # empty ring.
 default:
-  - accent: primary
   - subtitle: ""
   - uptime_entity: ""
 card:
@@ -53,9 +49,6 @@ card:
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[c]));
 
-      const rawAccent = '[[accent]]'.trim() || 'primary';
-      const accent = rawAccent === 'primary' ? 'var(--primary-color)' : rawAccent;
-      const icon = '[[icon]]';
       const name = '[[name]]';
       const subtitle = '[[subtitle]]';
       const uptimeEntity = '[[uptime_entity]]';
@@ -106,9 +99,8 @@ card:
         </div>`;
       }
 
-      return `<div class="hl" style="--hl-accent:${esc(accent)}">
+      return `<div class="hl">
         <div class="hl-head">
-          <div class="hl-tile ${state === 'on' ? '' : 'is-mute'}"><ha-icon icon="${esc(icon)}"></ha-icon></div>
           <div class="hl-who">
             <div class="hl-name-line">
               <span class="hl-name">${esc(name)}</span>
@@ -163,15 +155,8 @@ card:
       color: var(--primary-text-color);
       font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
     }
-    .hl-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .hl-tile {
-      width: 42px; height: 42px; flex: 0 0 auto;
-      display: grid; place-items: center;
-      color: var(--hl-accent);
-    }
-    .hl-tile ha-icon { --mdc-icon-size: 30px; }
-    .hl-tile.is-mute { color: var(--hl-mute); }
-    .hl-who { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .hl-head { display: flex; align-items: center; min-width: 0; }
+    .hl-who { flex: 1 1 auto; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .hl-name-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
     .hl-name {
       font-size: 17px; font-weight: 600; letter-spacing: -0.1px;
