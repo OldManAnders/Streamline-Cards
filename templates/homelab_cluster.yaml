@@ -83,18 +83,18 @@ card:
         const unit = s && s.attributes && s.attributes.unit_of_measurement
           ? String(s.attributes.unit_of_measurement) : '';
         const text = num !== null
-          ? Number(num.toFixed(2)) + (unit ? ' ' + esc(unit) : '')
+          ? Number(num.toFixed(0)) + (unit ? ' ' + esc(unit) : '')
           : '—';
         const cls = num !== null ? 'pow' : 'mut';
         return `<span class="hl-count ${cls}">
-          <ha-icon icon="mdi:lightning-bolt"></ha-icon>Power ${text}
+          <ha-icon icon="mdi:lightning-bolt"></ha-icon>${text}
         </span>`;
       };
 
       const counts = [
-        count('[[nodes_online_entity]]', 'Nodes', 'mdi:server-network'),
-        count('[[vms_online_entity]]', 'VMs', 'mdi:monitor'),
-        count('[[lxcs_online_entity]]', 'LXCs', 'mdi:cube-outline'),
+        count('[[nodes_online_entity]]', '', 'mdi:server-network'),
+        count('[[vms_online_entity]]', '', 'mdi:monitor'),
+        count('[[lxcs_online_entity]]', '', 'mdi:cube-outline'),
         power('[[power_entity]]')
       ].join('');
       const countsHtml = counts ? `<div class="hl-counts">${counts}</div>` : '';
