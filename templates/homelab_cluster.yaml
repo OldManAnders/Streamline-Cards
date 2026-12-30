@@ -102,8 +102,7 @@ card:
       return `<div class="hl" style="--hl-accent:${esc(accent)}">
         <div class="hl-head">
           <div class="hl-title">
-            <ha-icon class="hl-icon" icon="${esc(icon)}"></ha-icon>
-            <span class="hl-name">${esc(name)}</span>
+            <span class="hl-name"><ha-icon class="hl-icon" icon="${esc(icon)}"></ha-icon>${esc(name)}</span>
             <ha-icon class="hl-chev" icon="mdi:chevron-right"></ha-icon>
           </div>
           ${countsHtml}
@@ -150,21 +149,20 @@ card:
       flex: 1 1 auto; min-width: 0;
     }
     .hl-title {
-      display: flex; align-items: center; gap: 6px;
+      display: flex; align-items: center; gap: 2px;
       flex: 1 1 auto; min-width: 0;
     }
     .hl-icon {
-      --mdc-icon-size: 18px; width: 18px; height: 18px;
-      display: inline-flex; align-items: center; justify-content: center;
-      align-self: center; line-height: 0;
-      color: var(--hl-accent); flex: 0 0 auto;
+      --mdc-icon-size: 1em; width: 1em; height: 1em;
+      display: inline-flex; vertical-align: -0.16em;
+      color: var(--hl-accent);
     }
     .hl-name {
-      flex: 0 1 auto; min-width: 0;
+      display: block; flex: 0 1 auto; min-width: 0;
       font-size: 17px; line-height: 1.2; font-weight: 600; letter-spacing: -0.1px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .hl-chev { --mdc-icon-size: 18px; width: 18px; height: 18px; color: var(--secondary-text-color); flex: 0 0 auto; }
+    .hl-chev { --mdc-icon-size: 18px; width: 18px; height: 18px; margin-left: -3px; color: var(--secondary-text-color); flex: 0 0 auto;}
     .hl-counts {
       display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
       flex: 0 1 auto; min-width: 0;
